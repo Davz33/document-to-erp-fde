@@ -1,0 +1,24 @@
+{
+  "invoice_number": "INV-1004",
+  "vendor_name": "Stahlring GmbH",
+  "vendor_id": "V-100",
+  "vat_id": "CHE-418.227.905",
+  "po_number": "PO-4401",
+  "currency": "CHF",
+  "issue_date": "2026-12-15",
+  "bill_to": {
+    "name": "Alpenwerk AG",
+    "city": "Winterthur",
+    "country": "CH"
+  },
+  "lines": [
+    {
+      "description": "Cold-drawn steel bar 20 mm, grade S355",
+      "quantity": 15,
+      "unit_price": 150.0,
+      "amount": 2250.0
+    }
+  ],
+  "total": 2250.0,
+  "vat_id": "CHE-418.227.905"
+}

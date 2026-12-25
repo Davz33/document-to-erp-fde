@@ -1,0 +1,23 @@
+.venv
+__pycache__/
+*.pyc
+.env
+.env.*
+dist/
+.pytest_cache/
+.thinking/
+*.egg-info/
+build/
+.demo-output/
+fixtures/bench/data/
+rattle/ap_match/ap_match
+rattle/ap_match/ap_match.dSYM/
+cpp/ap_match
+cpp/ap_match.dSYM/
+
+# planning / hiring packet — keep local, do not publish
+PLAN.md
+AGENTS.md
+CLAUDE.md
+docs/jd-mapping.md
+***REMOVED***

@@ -1,0 +1,42 @@
+[
+  {
+    "po_number": "PO-4401",
+    "vendor_id": "V-100",
+    "currency": "CHF",
+    "total": 1500.0,
+    "status": "open",
+    "buyer_name": "Alpenwerk AG",
+    "buyer_city": "Winterthur",
+    "order_date": "2026-12-08",
+    "receipt_date": "2026-12-09",
+    "receipt_total": 1500.0,
+    "lines": [
+      {
+        "description": "Cold-drawn steel bar 20 mm, grade S355",
+        "quantity": 10,
+        "unit_price": 150.0,
+        "amount": 1500.0
+      }
+    ]
+  },
+  {
+    "po_number": "PO-4402",
+    "vendor_id": "V-100",
+    "currency": "CHF",
+    "total": 2800.0,
+    "status": "open",
+    "buyer_name": "Alpenwerk AG",
+    "buyer_city": "Winterthur",
+    "order_date": "2026-12-11",
+    "receipt_date": "2026-12-11",
+    "receipt_total": 2800.0,
+    "lines": [
+      {
+        "description": "Stainless coil 1.4301, 2 mm",
+        "quantity": 4,
+        "unit_price": 700.0,
+        "amount": 2800.0
+      }
+    ]
+  }
+]

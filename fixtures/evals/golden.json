@@ -1,0 +1,99 @@
+[
+  {
+    "id": "inv-1001-post",
+    "invoice": "invoices/inv-1001.json",
+    "expect": {
+      "posted": true,
+      "exception": false,
+      "invoice_number": "INV-1001",
+      "po_number": "PO-4401",
+      "vendor_id": "V-100",
+      "currency": "CHF",
+      "total": "1500.00",
+      "reason": null
+    }
+  },
+  {
+    "id": "inv-1002-exception",
+    "invoice": "invoices/inv-1002.json",
+    "expect": {
+      "posted": false,
+      "exception": true,
+      "invoice_number": "INV-1002",
+      "po_number": "PO-4402",
+      "vendor_id": "V-100",
+      "currency": "CHF",
+      "total": "3200.00",
+      "reason": "amount_out_of_tolerance"
+    }
+  },
+  {
+    "id": "inv-1003-unknown-vendor",
+    "invoice": "invoices/inv-1003-unknown.json",
+    "expect": {
+      "posted": false,
+      "exception": true,
+      "invoice_number": "INV-1003",
+      "vendor_id": null,
+      "currency": "CHF",
+      "total": "250.00",
+      "reason": "unknown_vendor"
+    }
+  },
+  {
+    "id": "inv-1004-qty",
+    "invoice": "invoices/inv-1004-qty.json",
+    "expect": {
+      "posted": false,
+      "exception": true,
+      "invoice_number": "INV-1004",
+      "po_number": "PO-4401",
+      "vendor_id": "V-100",
+      "currency": "CHF",
+      "total": "2250.00",
+      "reason": "qty_over_remaining"
+    }
+  },
+  {
+    "id": "inv-1007-hold",
+    "invoice": "invoices/inv-1007-hold.json",
+    "expect": {
+      "posted": false,
+      "exception": true,
+      "invoice_number": "INV-1007",
+      "po_number": "PO-4402",
+      "vendor_id": "V-100",
+      "currency": "CHF",
+      "total": "2800.80",
+      "reason": "payment_hold"
+    }
+  },
+  {
+    "id": "inv-1009-vat",
+    "invoice": "invoices/inv-1009-vat.json",
+    "expect": {
+      "posted": false,
+      "exception": true,
+      "invoice_number": "INV-1009",
+      "po_number": "PO-4402",
+      "vendor_id": "V-100",
+      "currency": "CHF",
+      "total": "2800.00",
+      "reason": "vat_invalid"
+    }
+  },
+  {
+    "id": "inv-1010-currency",
+    "invoice": "invoices/inv-1010-currency.json",
+    "expect": {
+      "posted": false,
+      "exception": true,
+      "invoice_number": "INV-1010",
+      "po_number": "PO-4402",
+      "vendor_id": "V-100",
+      "currency": "EUR",
+      "total": "2800.00",
+      "reason": "currency_mismatch"
+    }
+  }
+]

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "document-to-erp-fde"
+version = "0.1.0"
+description = "Kickstart FDE demo: invoice extract, mock ERP match, post or exception."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Davide Vitiello" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+app = ["shiny>=1.0", "pandas>=2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,21 @@
+{
+  "invoice_number": "INV-1003",
+  "vendor_name": "Nordlicht Papier AG",
+  "po_number": "PO-4499",
+  "currency": "CHF",
+  "issue_date": "2026-12-14",
+  "bill_to": {
+    "name": "Alpenwerk AG",
+    "city": "Winterthur",
+    "country": "CH"
+  },
+  "lines": [
+    {
+      "description": "A4 copy paper, 80 g/m2",
+      "quantity": 20,
+      "unit_price": 12.5,
+      "amount": 250.0
+    }
+  ],
+  "total": 250.0
+}

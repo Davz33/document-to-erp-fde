@@ -1,0 +1,24 @@
+{
+  "invoice_number": "INV-1007",
+  "vendor_name": "Stahlring GmbH",
+  "vendor_id": "V-100",
+  "vat_id": "CHE-418.227.905",
+  "po_number": "PO-4402",
+  "currency": "CHF",
+  "issue_date": "2026-12-12",
+  "bill_to": {
+    "name": "Alpenwerk AG",
+    "city": "Winterthur",
+    "country": "CH"
+  },
+  "lines": [
+    {
+      "description": "Stainless coil 1.4301, 2 mm",
+      "quantity": 4,
+      "unit_price": 700.2,
+      "amount": 2800.8
+    }
+  ],
+  "total": 2800.8,
+  "vat_id": "CHE-418.227.905"
+}
