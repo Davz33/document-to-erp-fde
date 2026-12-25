@@ -8,7 +8,7 @@ Fictional buyer: Alpenwerk AG, Winterthur. The eleven golden invoices stay inven
 
 ![Live Shiny AP workbench with reactive charts for outcome mix, exception reasons, parked aging, PO remaining quantity, and vendor latency](docs/screenshots/workbench.png)
 
-Live demo: <https://elizabeth-your-shirt-arabia.trycloudflare.com> — hosted Shiny AP workbench (Cloudflare Quick Tunnel; live while the local demo runs).
+Live demo: <https://document-to-erp-fde-workbench.telezueri.workers.dev> — Cloudflare-hosted Shiny AP workbench (Cloudflare Containers; wakes on the first request after idle).
 
 ## Quick start
 
@@ -123,6 +123,18 @@ python -m document_to_erp bench -n 20000
 On that run Python posted 1 784 clean rows and 7 328 with a variance inside the hold band. Quantity misses are 552 rows (`digest[6] % 40 == 0` only). Amount gaps stay on `amount_out_of_tolerance` (5 576) or `posted_variance`, not on `inv_qty`. The mix is still a timing load built from award amounts and start dates, not a claim about real AP error rates.
 
 See `cpp/README.md` and `rattle/README.md`. The public TSV is generated, not committed (`fixtures/bench/data/`). Golden rows for the C++ tests live in `fixtures/bench/golden.tsv`.
+
+## Cloudflare Containers
+
+The hosted workbench runs on Cloudflare Containers (one `basic` instance, sleeps after 10 minutes idle). To redeploy from the repo root:
+
+```bash
+cd cloudflare
+npm install
+npx wrangler deploy
+```
+
+`wrangler.jsonc` builds the image from the repo root with `.dockerignore`, pins the public host in `src/index.ts`, and proxies WebSockets to Shiny.
 
 ## Honesty
 
