@@ -17,6 +17,7 @@ from document_to_erp.workbench import (
     inbox_rows,
     invoice_meta,
     rows_to_csv,
+    rows_to_json,
     run_golden_batch,
     workbench_summary,
 )
@@ -36,19 +37,47 @@ SUMMARY = workbench_summary(BATCH)
 VENDORS = ["all", *SUMMARY["vendors"]]
 REASONS = ["all", *SUMMARY["reasons"]]
 
+
+def _filter_dict() -> dict[str, str]:
+    return {
+        "status": str(input.status()),
+        "vendor": str(input.vendor()),
+        "reason": str(input.reason()),
+        "query": str(input.query() or ""),
+    }
+
+
+def _export_suffix() -> str:
+    parts = [
+        f"status-{input.status()}",
+        f"vendor-{input.vendor()}",
+        f"reason-{input.reason()}",
+    ]
+    needle = str(input.query() or "").strip()
+    if needle:
+        slug = "-".join(needle.casefold().split())[:24]
+        parts.append(f"q-{slug}")
+    return "_".join(parts)
+
+
 with ui.layout_sidebar():
     with ui.sidebar(title="Clerk filters"):
         ui.input_select("status", "Status", ["all", "posted", "held", "exception", "duplicate"])
         ui.input_select("vendor", "Vendor", VENDORS)
         ui.input_select("reason", "Exception reason", REASONS)
+        ui.input_text("query", "Search", placeholder="invoice, vendor, PO, or reason")
         ui.markdown(
             "Three-way match stays local. Live posting stays off. "
-            "Filter the inbox, then download the rows you are working."
+            "Filter and search the inbox, then download the rows you are working."
         )
 
-        @render.download_button(filename="ap-inbox.csv", label="Download filtered rows")
+        @render.download_button(filename=lambda: f"ap-inbox_{_export_suffix()}.csv", label="Download filtered rows (CSV)")
         def download_rows():
             yield rows_to_csv(filtered())
+
+        @render.download_button(filename=lambda: f"ap-inbox_{_export_suffix()}.json", label="Download filtered rows (JSON)")
+        def download_json():
+            yield rows_to_json(filtered(), filters=_filter_dict())
 
     @reactive.calc
     def filtered() -> list[dict[str, str]]:
@@ -57,6 +86,7 @@ with ui.layout_sidebar():
             status=input.status(),
             vendor=input.vendor(),
             reason=input.reason(),
+            query=str(input.query() or ""),
         )
 
     ui.h2("Alpenwerk AG — AP workbench")
@@ -85,6 +115,9 @@ with ui.layout_sidebar():
                 "vendor": row["vendor"],
                 "po": row["po"],
                 "total": row["total"],
+                "due_date": row["due_date"],
+                "terms": row["terms"],
+                "due_status": row["due_status"],
                 "remaining_qty": row["remaining_qty"],
                 "status": row["status"],
                 "reason": row["reason"] or "—",
@@ -92,6 +125,21 @@ with ui.layout_sidebar():
             for row in rows
         ]
         return render.DataGrid(pd.DataFrame(slim), filters=True, height="480px")
+
+    ui.h3("Vendor scorecard")
+
+    @render.data_frame
+    def scorecard_table():
+        rows = SUMMARY["vendor_scorecard"]
+        if not rows:
+            return render.DataGrid(pd.DataFrame({"note": ["No vendors in this batch."]}))
+        frame = pd.DataFrame(rows).rename(
+            columns={
+                "clean_post_pct": "clean_post_%",
+                "avg_latency_ms": "avg_latency_ms",
+            }
+        )
+        return render.DataGrid(frame, height="220px")
 
     ui.h3("Open PO quantity")
 

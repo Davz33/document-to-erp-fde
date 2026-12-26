@@ -4,9 +4,11 @@ Invoice document → extract fields → match vendor and PO in a **mock ERP** �
 
 Fictional buyer: Alpenwerk AG, Winterthur. The eleven golden invoices stay invented so the exception paths stay fixed. The speed bench reads a public USAspending-derived TSV when that file is present. See `fixtures/SOURCES.md`.
 
-![AP inbox with parked aging, PO remaining quantity, and approval queue aging](docs/screenshots/inbox.png)
+![AP inbox with due date and payment terms, vendor scorecard, duplicate pairs, parked aging, PO remaining quantity, and approval queue aging](docs/screenshots/inbox.png)
 
-![Live Shiny AP workbench with reactive charts for outcome mix, exception reasons, parked aging, PO remaining quantity, and vendor latency](docs/screenshots/workbench.png)
+![Live Shiny AP workbench with search, CSV and JSON download, vendor scorecard, terms columns, and reactive charts for outcome mix, exception reasons, parked aging, PO remaining quantity, and vendor latency](docs/screenshots/workbench.png)
+
+![Mobile AP workbench at 390 px with the search box, JSON download button, and vendor scorecard](docs/screenshots/workbench-mobile.png)
 
 Live demo: <https://document-to-erp-fde-workbench.telezueri.workers.dev> — Cloudflare-hosted Shiny AP workbench (Cloudflare Containers; wakes on the first request after idle).
 
@@ -24,7 +26,7 @@ python -m document_to_erp app
 pytest
 ```
 
-`demo` writes `.demo-output/inbox.html`. Live posting stays off. `app` opens the clerk workbench: filter by status, vendor, and reason, then download the rows. R users can run `Rscript r/analyze.R` after the CSV export, or `shiny::runApp("r")`.
+`demo` writes `.demo-output/inbox.html`. Live posting stays off. `app` opens the clerk workbench: filter by status, vendor, and reason, search across invoice number, vendor, PO, and reason, then download the filtered rows as CSV or JSON (the JSON keeps the filter values that produced it). R users can run `Rscript r/analyze.R` after the CSV export, or `shiny::runApp("r")`.
 
 ## Workflow
 
@@ -76,7 +78,11 @@ A second invoice from the same vendor is `duplicate_window` when the number is w
 
 Vendor VAT ids are fictional Swiss-style values (`CHE-123.456.789`). A missing or bad VAT opens `vat_invalid`. Invoice currency must match the vendor currency; otherwise the case is `currency_mismatch`.
 
-`python -m document_to_erp demo` prints a batch close (posted, held, exception, duplicate, slowest vendor), the approval-queue length, and a reconcile line: extracted, posted, held, exception. `--json` prints the same reconcile as structured JSON (per-case latency and exception codes). `--audit` writes `.demo-output/engagement_audit.jsonl`. `--reconcile` exits 1 when those amounts do not add up. Demo also writes `.demo-output/exceptions.csv` with the parked rows (held, exception, duplicate). `--export-exceptions PATH` chooses another file. The inbox desk has All / Posted / Held / Exception / Duplicate chips that hide the other rows. The clerk summary and the inbox also print an exception-reason rollup (reason, code, count). `--json` includes the same rollup under `reason_rollup`. The same three surfaces also list a vendor rollup: invoice count, posted, parked, and tool-call latency, slowest vendor first (`vendor_rollup` in the JSON). Parked invoices are also aged from issue date to 24 Dec 2026, with buckets `0-7d`, `8-14d`, `15-30d`, and `31+d` (`vendor_aging` and `aging_buckets` in the JSON). The same surfaces also roll remaining PO quantity by PO number: tightest remaining first, plus a batch total (`po_remaining_rollup` and `po_remaining_qty_total` in the JSON). Payment holds are aged separately (`approval_queue_aging` and `approval_queue_aging_buckets`). The match CLIs do the same on a TSV (`--json` on the Python bench CLI; `--json` / `--audit-file` on C++ and Rattle) and exit 2 when a booked amount breaks the sum.
+`python -m document_to_erp demo` prints a batch close (posted, held, exception, duplicate, slowest vendor), the approval-queue length, and a reconcile line: extracted, posted, held, exception. `--json` prints the same reconcile as structured JSON (per-case latency and exception codes). `--audit` writes `.demo-output/engagement_audit.jsonl`. `--reconcile` exits 1 when those amounts do not add up. Demo also writes `.demo-output/exceptions.csv` with the parked rows (held, exception, duplicate), now including issue date, effective due date, and net terms. `--export-exceptions PATH` chooses another file. The inbox desk has All / Posted / Held / Exception / Duplicate chips that hide the other rows. The clerk summary and the inbox also print an exception-reason rollup (reason, code, count). `--json` includes the same rollup under `reason_rollup`. The same three surfaces also list a vendor rollup: invoice count, posted, parked, and tool-call latency, slowest vendor first (`vendor_rollup` in the JSON). Parked invoices are also aged from issue date to 24 Dec 2026, with buckets `0-7d`, `8-14d`, `15-30d`, and `31+d` (`vendor_aging` and `aging_buckets` in the JSON). The same surfaces also roll remaining PO quantity by PO number: tightest remaining first, plus a batch total (`po_remaining_rollup` and `po_remaining_qty_total` in the JSON). Payment holds are aged separately (`approval_queue_aging` and `approval_queue_aging_buckets`).
+
+Inbox rows now carry an effective due date (the printed due date, or issue date plus net days), the net terms label, and a due status (`due in 16d`, `overdue 5d`, `due today`); currency stays on the total column. A vendor scorecard shows clean-post rate, parked value, oldest parked age, terms, and average tool latency per vendor on the inbox, in the CLI summary, in the workbench (`vendor_scorecard` in the JSON). Duplicate exceptions name the posting they collided with, and a Duplicate pairs table pairs each parked duplicate with the matched posting id, invoice number, days apart, and number delta (`duplicate_pairs` in the JSON; the workbench summary carries it too).
+
+The match CLIs do the same on a TSV (`--json` on the Python bench CLI; `--json` / `--audit-file` on C++ and Rattle), exit 2 when a booked amount breaks the sum, and accept `--outcome NAME` to print the raw rows that land on one outcome (for example `duplicate_window` or `payment_hold`) so a reviewer can pull a sample from any of the three engines.
 
 ## Reports
 
@@ -99,6 +105,8 @@ The decision table is implemented three times and scored on the same TSV:
 ```bash
 make -C cpp
 ./cpp/ap_match < fixtures/bench/golden.tsv
+./cpp/ap_match --outcome payment_hold < fixtures/bench/golden.tsv
+python -m document_to_erp.bench.cli --outcome duplicate_window < fixtures/bench/golden.tsv
 python -m document_to_erp bench
 ```
 

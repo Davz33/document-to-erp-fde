@@ -175,14 +175,14 @@ bool classify_line(
         return false;
     }
 
-    std::int64_t nums[19] = {0};
+    std::int64_t nums[21] = {0};
     int nfields = 0;
     std::size_t field_start = start;
     for (std::size_t i = start; i <= stop; ++i) {
         if (i != stop && raw[i] != '\t') {
             continue;
         }
-        if (nfields < 19) {
+        if (nfields < 21) {
             if (!parse_i64(raw.data() + field_start, raw.data() + i, &nums[nfields])) {
                 return false;
             }
@@ -289,11 +289,58 @@ void print_codes_json()
     std::cout << "}\n";
 }
 
+int run_outcome_filter(const std::string &name)
+{
+    int wanted = -1;
+    for (int i = 0; i < N_OUTCOMES; ++i) {
+        if (name == NAMES[i]) {
+            wanted = i;
+            break;
+        }
+    }
+    if (wanted < 0) {
+        std::cerr << "unknown outcome: " << name << '\n';
+        std::cerr << "known:";
+        for (int i = 0; i < N_OUTCOMES; ++i) {
+            std::cerr << ' ' << NAMES[i];
+        }
+        std::cerr << '\n';
+        return 64;
+    }
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        if (line.empty()) {
+            continue;
+        }
+        int code = 0;
+        std::int64_t vendor = 0;
+        std::int64_t elapsed = 0;
+        std::int64_t invoice = 0;
+        std::int64_t booked = 0;
+        if (!classify_line(line, &code, &vendor, &elapsed, &invoice, &booked)) {
+            continue;
+        }
+        if (code == wanted) {
+            std::cout << line << '\n';
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && std::string(argv[1]) == "--codes") {
         print_codes_json();
         return 0;
+    }
+    for (int i = 1; i < argc; ++i) {
+        if (std::string(argv[i]) == "--outcome") {
+            if (i + 1 >= argc) {
+                std::cerr << "--outcome needs an outcome name\n";
+                return 64;
+            }
+            return run_outcome_filter(argv[i + 1]);
+        }
     }
     if (argc > 1 && std::string(argv[1]) == "--json") {
         return run_batch_json();

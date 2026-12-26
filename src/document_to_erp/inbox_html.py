@@ -6,13 +6,21 @@ from html import escape
 from pathlib import Path
 
 from document_to_erp.agent.loop import EngagementResult
+from document_to_erp.agent.payment_terms import (
+    days_until_due,
+    due_label,
+    effective_due_date,
+    load_payment_terms,
+)
 from document_to_erp.approval_queue_aging import (
     approval_queue_aging_rows,
     approval_queue_bucket_counts,
 )
 from document_to_erp.demo_theme import DASHBOARD_CSS
 from document_to_erp.desk_charts import PALETTE, bars, chart_row, donut
+from document_to_erp.duplicate_pairs import duplicate_pairs
 from document_to_erp.exception_codes import code_for_reason
+from document_to_erp.paths import ERP_DIR
 from document_to_erp.po_remaining_rollup import (
     batch_remaining_qty_total,
     format_qty,
@@ -23,6 +31,7 @@ from document_to_erp.vendor_aging import (
     parked_bucket_counts,
     vendor_aging_rows,
 )
+from document_to_erp.vendor_scorecard import vendor_scorecard_rows
 
 
 def _reason_bar_color(reason: str) -> str:
@@ -246,6 +255,102 @@ def render_approval_queue_aging_html(results: list[EngagementResult]) -> str:
     )
 
 
+def render_vendor_scorecard_html(results: list[EngagementResult]) -> str:
+    rows = vendor_scorecard_rows(results)
+    if not rows:
+        return (
+            '<section class="vendor-scorecard">'
+            "<h2>Vendor scorecard</h2>"
+            '<p class="empty-state">No vendor rows in this fixture batch.</p>'
+            "</section>"
+        )
+    bar_rows = [
+        (
+            row.vendor,
+            float(row.parked_amount),
+            PALETTE["bad"] if row.parked else PALETTE["ok"],
+        )
+        for row in rows
+    ]
+    table_rows = []
+    for row in rows:
+        oldest = str(row.oldest_parked_days) if row.oldest_parked_days is not None else "—"
+        table_rows.append(
+            "<tr>"
+            f"<td>{escape(row.vendor)}</td>"
+            f"<td><code>{escape(row.currency)}</code></td>"
+            f"<td>{row.invoices}</td>"
+            f"<td>{row.posted}</td>"
+            f"<td>{row.clean_post_pct}%</td>"
+            f"<td>{row.parked}</td>"
+            f"<td>{escape(row.parked_amount)}</td>"
+            f"<td>{oldest}</td>"
+            f"<td>{row.net_days}d</td>"
+            f"<td>{row.avg_latency_ms:.1f}</td>"
+            "</tr>"
+        )
+    table = (
+        '<div class="card rollup-table"><table>'
+        "<thead><tr><th>Vendor</th><th>Currency</th><th>Invoices</th>"
+        "<th>Posted</th><th>Clean post</th><th>Parked</th>"
+        "<th>Parked value</th><th>Oldest parked</th><th>Terms</th>"
+        "<th>Avg ms</th></tr></thead>"
+        f"<tbody>{''.join(table_rows)}</tbody></table></div>"
+    )
+    return (
+        '<section class="vendor-scorecard">'
+        "<h2>Vendor scorecard</h2>"
+        '<p class="note">Clean post rate is posted / invoices. Parked value is '
+        "the invoice total of parked rows in the vendor invoice currency. "
+        "Oldest parked is days from issue date to "
+        f"{DESK_AS_OF.isoformat()}.</p>"
+        + chart_row(bars("Parked value by vendor", bar_rows), table)
+        + "</section>"
+    )
+
+
+def render_duplicate_pairs_html(results: list[EngagementResult]) -> str:
+    pairs = duplicate_pairs(results)
+    if not pairs:
+        return (
+            '<section class="duplicate-pairs">'
+            "<h2>Duplicate pairs</h2>"
+            '<p class="empty-state">No duplicate rows in this fixture batch.</p>'
+            "</section>"
+        )
+    rows = []
+    for pair in pairs:
+        days = str(pair.days_apart) if pair.days_apart is not None else "—"
+        delta = str(pair.number_delta) if pair.number_delta is not None else "—"
+        rows.append(
+            "<tr>"
+            f"<td class='invoice'><code>{escape(pair.invoice)}</code></td>"
+            f"<td>{escape(pair.vendor)}</td>"
+            f"<td><code>{escape(pair.reason)}</code></td>"
+            f"<td class='matched'>{escape(pair.matched_posting or '—')}</td>"
+            f"<td>{escape(pair.matched_issue_date or '—')}</td>"
+            f"<td>{days}</td>"
+            f"<td>{delta}</td>"
+            f"<td>{escape(pair.amount)} {escape(pair.currency)}</td>"
+            "</tr>"
+        )
+    table = (
+        '<div class="card rollup-table"><table>'
+        "<thead><tr><th>Parked invoice</th><th>Vendor</th><th>Reason</th>"
+        "<th>Matched posting</th><th>Matched date</th><th>Days apart</th>"
+        "<th>Number delta</th><th>Amount</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
+    )
+    return (
+        '<section class="duplicate-pairs">'
+        "<h2>Duplicate pairs</h2>"
+        '<p class="note">Each parked duplicate beside the posting it collided '
+        "with, so Thomas can check the original before closing either row.</p>"
+        + table
+        + "</section>"
+    )
+
+
 def operator_close_html(results: list[EngagementResult]) -> str:
     from document_to_erp.demo_report import batch_close_line, outcome_counts
 
@@ -296,12 +401,12 @@ def operator_close_html(results: list[EngagementResult]) -> str:
     )
 
 
-def _inbox_rows(results: list[EngagementResult]) -> str:
+def _inbox_rows(results: list[EngagementResult], net_days: int = 30) -> str:
     from document_to_erp.demo_report import _row_status
 
     if not results:
         return (
-            '<tr><td colspan="7" class="empty-state">'
+            '<tr><td colspan="9" class="empty-state">'
             "No invoices in this fixture batch.</td></tr>"
         )
     rows = []
@@ -311,6 +416,14 @@ def _inbox_rows(results: list[EngagementResult]) -> str:
         vendor = escape(extracted.vendor_name if extracted else "?")
         po = escape(extracted.po_number or "—" if extracted else "—")
         total = escape(f"{extracted.total} {extracted.currency}" if extracted else "?")
+        due = effective_due_date(
+            extracted.issue_date if extracted else None,
+            extracted.due_date if extracted else None,
+            net_days=net_days,
+        )
+        due_days = days_until_due(due, as_of=DESK_AS_OF)
+        due_text = escape(f"{due} · {due_label(due_days)}" if due else "—")
+        terms = escape(f"net {net_days}d" if due else "—")
         remaining = escape(result.remaining_qty or "—")
         css, pill, outcome = _row_status(result)
         tools = escape(" → ".join(c.name for c in result.tool_calls))
@@ -319,7 +432,8 @@ def _inbox_rows(results: list[EngagementResult]) -> str:
             + css
             + f"'><td class='invoice'>{number}</td><td class='vendor'>{vendor}</td>"
             + f"<td class='po'>{po}</td>"
-            + f"<td>{total}</td><td>{remaining}</td>"
+            + f"<td>{total}</td><td class='due'>{due_text}</td><td class='terms'>{terms}</td>"
+            + f"<td>{remaining}</td>"
             + f"<td><span class='pill {pill}'>{escape(outcome)}</span></td>"
             + f"<td class='tools'>{tools}</td></tr>"
         )
@@ -336,6 +450,7 @@ def render_inbox_html(results: list[EngagementResult]) -> str:
 
     counts = outcome_counts(results)
     remaining_total = format_qty(batch_remaining_qty_total(results))
+    net_days = load_payment_terms(ERP_DIR).default_net_days
     banner = escape(live_banner())
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -386,11 +501,12 @@ def render_inbox_html(results: list[EngagementResult]) -> str:
       <thead>
         <tr>
           <th>Invoice</th><th>Vendor</th><th>PO</th><th>Total</th>
+          <th>Due date</th><th>Terms</th>
           <th>PO remaining qty</th><th>Status</th><th class="tools">Tools</th>
         </tr>
       </thead>
       <tbody>
-{_inbox_rows(results)}
+{_inbox_rows(results, net_days)}
       </tbody>
     </table>
     </div>
@@ -410,6 +526,8 @@ def render_inbox_html(results: list[EngagementResult]) -> str:
       ]),
   )}
   {render_reason_rollup_html(exception_reason_counts(results))}
+  {render_vendor_scorecard_html(results)}
+  {render_duplicate_pairs_html(results)}
   {render_vendor_rollup_html(vendor_rollups(results))}
   {render_vendor_aging_html(results)}
   {render_po_remaining_html(results)}

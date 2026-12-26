@@ -235,7 +235,26 @@ footer { color: var(--muted); margin-top: 1.5rem; font-size: 0.8rem; }
   color: #f4efe4;
   font: 12.5px/1.45 "IBM Plex Sans", ui-monospace, Menlo, monospace;
 }
-.reason-rollup, .vendor-rollup, .vendor-aging, .po-remaining, .approval-queue-aging { margin: 0 0 1.1rem; }
+.reason-rollup, .vendor-rollup, .vendor-aging, .po-remaining, .approval-queue-aging,
+.vendor-scorecard, .duplicate-pairs { margin: 0 0 1.1rem; }
+.vendor-scorecard h2, .duplicate-pairs h2 { margin-top: 0; }
+.vendor-scorecard .rollup-table td:nth-child(-n+10):not(:first-child),
+.duplicate-pairs .rollup-table td:nth-child(n+2) {
+  font-variant-numeric: tabular-nums;
+}
+.vendor-scorecard .rollup-table td:nth-child(n+3),
+.duplicate-pairs .rollup-table td:nth-child(n+5) {
+  text-align: right;
+}
+.vendor-scorecard .rollup-table code,
+.duplicate-pairs .rollup-table code {
+  font-size: 0.8rem;
+  background: #efe6d4;
+  padding: 0.05rem 0.25rem;
+}
+.duplicate-pairs td.matched { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.inbox-table td.due, .inbox-table td.terms { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.inbox-table td.due { color: var(--muted); font-size: 0.8rem; }
 .po-remaining h2, .approval-queue-aging h2 { margin-top: 0; }
 .po-remaining .rollup-table td:nth-child(n+3),
 .approval-queue-aging .rollup-table td:nth-child(n+3) {

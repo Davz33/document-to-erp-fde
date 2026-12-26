@@ -21,6 +21,8 @@ from document_to_erp.po_remaining_rollup import (
     po_remaining_rows,
 )
 from document_to_erp.vendor_aging import parked_bucket_counts, vendor_aging_rows
+from document_to_erp.vendor_scorecard import vendor_scorecard_rows
+from document_to_erp.duplicate_pairs import duplicate_pairs
 from document_to_erp.models import as_money
 
 
@@ -67,6 +69,8 @@ def demo_reconcile_payload(results: list[EngagementResult]) -> dict[str, Any]:
             "exception": str(parked),
         },
         "reason_rollup": exception_reason_counts(results),
+        "vendor_scorecard": [row.to_dict() for row in vendor_scorecard_rows(results)],
+        "duplicate_pairs": [pair.to_dict() for pair in duplicate_pairs(results)],
         "vendor_rollup": vendor_rollups(results),
         "vendor_aging": [row.to_dict() for row in vendor_aging_rows(results)],
         "aging_buckets": parked_bucket_counts(results),

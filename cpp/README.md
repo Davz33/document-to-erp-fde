@@ -19,7 +19,10 @@ make -C cpp
 ./cpp/ap_match --codes
 ./cpp/ap_match --json < fixtures/bench/golden.tsv
 ./cpp/ap_match --audit-file /tmp/audit.jsonl < fixtures/bench/golden.tsv
+./cpp/ap_match --outcome duplicate_window < fixtures/bench/golden.tsv
 ./cpp/ap_match < fixtures/bench/data/invoices-50000.tsv
 ```
+
+`--outcome NAME` prints only the raw rows that land on that outcome, matching the Python and Rattle flags. Unknown names exit 64 with the list on stderr.
 
 `python -m document_to_erp bench` times Python, this binary, and the Rattle path on 50 000 fictional rows.

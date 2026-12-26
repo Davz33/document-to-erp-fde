@@ -6,17 +6,21 @@ from document_to_erp.agent.loop import EngagementResult
 from document_to_erp.approval_queue import hold_queue_rows
 from document_to_erp.approval_queue_aging import approval_queue_aging_lines
 from document_to_erp.flags import ENV_LIVE_POSTING, live_posting_enabled
+from document_to_erp.duplicate_pairs import duplicate_pairs_lines
 from document_to_erp.inbox_html import (
     render_approval_queue_aging_html,
+    render_duplicate_pairs_html,
     render_inbox_html,
     render_po_remaining_html,
     render_reason_rollup_html,
     render_vendor_aging_html,
     render_vendor_rollup_html,
+    render_vendor_scorecard_html,
     write_inbox_html,
 )
 from document_to_erp.po_remaining_rollup import po_remaining_lines
 from document_to_erp.vendor_aging import DESK_AS_OF, vendor_aging_lines
+from document_to_erp.vendor_scorecard import vendor_scorecard_lines
 
 __all__ = [
     "batch_close_line",
@@ -28,11 +32,13 @@ __all__ = [
     "reason_rollup_lines",
     "reconciliation_line",
     "render_approval_queue_aging_html",
+    "render_duplicate_pairs_html",
     "render_inbox_html",
     "render_po_remaining_html",
     "render_reason_rollup_html",
     "render_vendor_aging_html",
     "render_vendor_rollup_html",
+    "render_vendor_scorecard_html",
     "vendor_rollup_lines",
     "vendor_rollups",
     "write_inbox_html",
@@ -216,6 +222,10 @@ def clerk_summary(results: list[EngagementResult]) -> str:
         batch_close_line(results),
         "Exception reason rollup:",
         *reason_rollup_lines(exception_reason_counts(results)),
+        "Vendor scorecard:",
+        *vendor_scorecard_lines(results),
+        "Duplicate pairs:",
+        *duplicate_pairs_lines(results),
         "Vendor rollup:",
         *vendor_rollup_lines(vendor_rollups(results)),
         f"Vendor aging as of {DESK_AS_OF.isoformat()}:",

@@ -6,13 +6,31 @@ import argparse
 import json
 import sys
 
-from document_to_erp.bench.engine import batch_counts, totals_balance
+from document_to_erp.bench.engine import NAMES, batch_counts, classify_line, totals_balance
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="document_to_erp.bench.cli")
     parser.add_argument("--json", action="store_true", help="emit summary as one JSON object")
+    parser.add_argument(
+        "--outcome",
+        default=None,
+        help="print the raw rows that land on this outcome instead of counts",
+    )
     args = parser.parse_args(argv)
+    if args.outcome is not None:
+        if args.outcome not in NAMES:
+            print("unknown outcome: " + args.outcome, file=sys.stderr)
+            print("known: " + ", ".join(NAMES), file=sys.stderr)
+            return 64
+        wanted = NAMES.index(args.outcome)
+        for line in sys.stdin:
+            raw = line.strip()
+            if not raw:
+                continue
+            if classify_line(raw) == wanted:
+                sys.stdout.write(raw + "\n")
+        return 0
     text = sys.stdin.read()
     summary = batch_counts(text)
     if args.json:

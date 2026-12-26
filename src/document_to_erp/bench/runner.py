@@ -289,6 +289,17 @@ def write_html(report: dict[str, Any], path: Path) -> Path:
     </tbody>
   </table>
   </div>
+  <h2>Trace a row</h2>
+  <p class="note">Every engine takes <code>--outcome NAME</code> and prints the raw TSV rows
+  that land on that outcome. Same table, same rows, so Thomas can pull a sample for
+  <code>duplicate_window</code> from Python, C++, or Rattle and compare.</p>
+  <div class="cli-window">
+    <div class="cli-chrome"><i></i><i></i><i></i></div>
+    <pre>python -m document_to_erp.bench.cli --outcome payment_hold &lt; rows.tsv
+./cpp/ap_match --outcome payment_hold &lt; rows.tsv
+rustc -C opt-level=3 -o rattle/ap_match/ap_match rattle/ap_match/src/main.rs
+./rattle/ap_match/ap_match --outcome payment_hold &lt; rows.tsv</pre>
+  </div>
   <h2>Outcome mix (Python)</h2>
   <div class="card">
   <table>

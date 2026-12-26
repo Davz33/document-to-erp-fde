@@ -232,6 +232,43 @@ fn print_codes_json() {
     writeln!(out, "}}").unwrap();
 }
 
+fn run_outcome_filter(name: &str) -> i32 {
+    let mut wanted: Option<usize> = None;
+    for i in 0..N_OUTCOMES {
+        if name == NAMES[i] {
+            wanted = Some(i);
+            break;
+        }
+    }
+    let Some(wanted) = wanted else {
+        let mut err = io::stderr();
+        let _ = writeln!(err, "unknown outcome: {name}");
+        let mut known = String::new();
+        for i in 0..N_OUTCOMES {
+            known.push(' ');
+            known.push_str(NAMES[i]);
+        }
+        let _ = writeln!(err, "known:{known}");
+        return 64;
+    };
+    let stdin = io::stdin();
+    let mut out = io::stdout();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else {
+            continue;
+        };
+        if line.is_empty() {
+            continue;
+        }
+        if let Some((code, _vendor, _elapsed, _invoice, _booked)) = classify_line(&line) {
+            if code == wanted {
+                let _ = writeln!(out, "{line}");
+            }
+        }
+    }
+    0
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() > 1 && args[1] == "--codes" {
@@ -240,6 +277,17 @@ fn main() {
     }
     if args.len() > 1 && args[1] == "--json" {
         std::process::exit(run_batch_json());
+    }
+    let mut i = 1usize;
+    while i < args.len() {
+        if args[i] == "--outcome" {
+            if i + 1 >= args.len() {
+                let _ = writeln!(io::stderr(), "--outcome needs an outcome name");
+                std::process::exit(64);
+            }
+            std::process::exit(run_outcome_filter(&args[i + 1]));
+        }
+        i += 1;
     }
     let mut audit_path: Option<String> = None;
     let mut i = 1usize;

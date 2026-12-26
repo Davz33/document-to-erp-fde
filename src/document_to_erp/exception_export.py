@@ -6,7 +6,9 @@ import csv
 from pathlib import Path
 
 from document_to_erp.agent.loop import EngagementResult
+from document_to_erp.agent.payment_terms import effective_due_date, load_payment_terms
 from document_to_erp.approval_queue import amount_gap
+from document_to_erp.paths import ERP_DIR
 
 COLUMNS = (
     "invoice_id",
@@ -14,6 +16,9 @@ COLUMNS = (
     "po_number",
     "total",
     "currency",
+    "issue_date",
+    "due_date",
+    "terms",
     "status",
     "reason",
     "amount_gap",
@@ -22,6 +27,7 @@ COLUMNS = (
 
 
 def parked_rows(results: list[EngagementResult]) -> list[dict[str, str]]:
+    net_days = load_payment_terms(ERP_DIR).default_net_days
     rows: list[dict[str, str]] = []
     for result in results:
         if result.exception is None:
@@ -34,6 +40,11 @@ def parked_rows(results: list[EngagementResult]) -> list[dict[str, str]]:
             status = "duplicate"
         else:
             status = "exception"
+        due = effective_due_date(
+            extracted.issue_date if extracted is not None else None,
+            extracted.due_date if extracted is not None else None,
+            net_days=net_days,
+        )
         rows.append(
             {
                 "invoice_id": (
@@ -45,6 +56,9 @@ def parked_rows(results: list[EngagementResult]) -> list[dict[str, str]]:
                 "po_number": (extracted.po_number or "") if extracted is not None else "",
                 "total": str(extracted.total) if extracted is not None else "",
                 "currency": extracted.currency if extracted is not None else "",
+                "issue_date": (extracted.issue_date or "") if extracted is not None else "",
+                "due_date": due or "",
+                "terms": f"net {net_days}d",
                 "status": status,
                 "reason": result.exception.reason,
                 "amount_gap": amount_gap(result),

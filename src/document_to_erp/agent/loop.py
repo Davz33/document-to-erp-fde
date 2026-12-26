@@ -219,7 +219,19 @@ def run_engagement(doc: InvoiceDocument | Path, erp: ErpAdapter) -> EngagementRe
         erp,
     )
     if dup_result.get("duplicate"):
-        return _queue(calls, erp, extracted, "duplicate_invoice", remaining_qty=remaining)
+        dup = dup_result.get("duplicate") or {}
+        detail = (
+            f"matched posting {dup.get('posting_id')} "
+            f"({dup.get('invoice_number')}, {dup.get('issue_date')})"
+        )
+        return _queue(
+            calls,
+            erp,
+            extracted,
+            "duplicate_invoice",
+            remaining_qty=remaining,
+            detail=detail,
+        )
 
     window_result = _call(
         calls,
@@ -234,6 +246,12 @@ def run_engagement(doc: InvoiceDocument | Path, erp: ErpAdapter) -> EngagementRe
     )
     if window_result.get("duplicate"):
         detail = str(window_result.get("reason_detail") or "duplicate_window")
+        dup = window_result.get("duplicate") or {}
+        if isinstance(dup, dict) and dup:
+            detail = (
+                f"matched posting {dup.get('posting_id')} "
+                f"({dup.get('invoice_number')}, {dup.get('issue_date')}). {detail}"
+            )
         return _queue(
             calls,
             erp,
