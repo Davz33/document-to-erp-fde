@@ -121,23 +121,29 @@ def vendor_latency_mix(
     return {vendor: round(ms, 3) for vendor, ms in ordered}
 
 
-def _kpi(kind: str, label: str, value: str, sub: str = "") -> str:
+def _kpi(kind: str, label: str, value: str, sub: str = "", share: float | None = None) -> str:
     sub_html = f'<span class="kpi-sub">{escape(sub)}</span>' if sub else ""
+    bar_html = ""
+    if share is not None:
+        width = max(0.0, min(100.0, share * 100.0))
+        bar_html = f'<span class="kpi-bar"><i style="width:{width:.1f}%"></i></span>'
     return (
         f'<article class="kpi {escape(kind)}" data-kpi="{escape(kind)}">'
         f'<span class="label">{escape(label)}</span>'
-        f'<span class="value">{escape(value)}</span>{sub_html}</article>'
+        f'<span class="value">{escape(value)}</span>{sub_html}{bar_html}</article>'
     )
 
 
 def render_kpi_strip(rows: list[dict[str, str]], total_rows: int) -> str:
     counts = outcome_mix(rows)
+    visible = len(rows)
+    denom = visible or 1
     cards = [
-        _kpi("visible", "Rows in view", str(len(rows)), f"of {total_rows}"),
-        _kpi("posted", "Posted", str(counts["posted"])),
-        _kpi("held", "Held", str(counts["held"])),
-        _kpi("exception", "Exception", str(counts["exception"])),
-        _kpi("duplicate", "Duplicate", str(counts["duplicate"])),
+        _kpi("visible", "Rows in view", str(visible), f"of {total_rows}", visible / (total_rows or 1)),
+        _kpi("posted", "Posted", str(counts["posted"]), "clean in the mock", counts["posted"] / denom),
+        _kpi("held", "Held", str(counts["held"]), "awaiting approval", counts["held"] / denom),
+        _kpi("exception", "Exception", str(counts["exception"]), "parked for Thomas", counts["exception"] / denom),
+        _kpi("duplicate", "Duplicate", str(counts["duplicate"]), "matched a posting", counts["duplicate"] / denom),
         _kpi("remaining", "PO remaining qty", visible_remaining_qty(rows), "in view"),
     ]
     return f'<section class="workbench-kpis kpis" data-wb-kpi>{"".join(cards)}</section>'

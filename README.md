@@ -6,9 +6,9 @@ Fictional buyer: Alpenwerk AG, Winterthur. The eleven golden invoices stay inven
 
 ![AP inbox with due date and payment terms, vendor scorecard, duplicate pairs, parked aging, PO remaining quantity, and approval queue aging](docs/screenshots/inbox.png)
 
-![Live Shiny AP workbench with search, CSV and JSON download, vendor scorecard, terms columns, and reactive charts for outcome mix, exception reasons, parked aging, PO remaining quantity, and vendor latency](docs/screenshots/workbench.png)
+![Live Shiny AP workbench with a dark clerk filter rail, scope chips, KPI share bars, reactive charts, and ledger-style data grids](docs/screenshots/workbench.png)
 
-![Mobile AP workbench at 390 px with the search box, JSON download button, and vendor scorecard](docs/screenshots/workbench-mobile.png)
+![Mobile AP workbench at 390 px with the search box, status chips, JSON download button, KPI strip, and charts](docs/screenshots/workbench-mobile.png)
 
 Live demo: <https://document-to-erp-fde-workbench.telezueri.workers.dev> — Cloudflare-hosted Shiny AP workbench (Cloudflare Containers; wakes on the first request after idle).
 
@@ -89,6 +89,8 @@ The match CLIs do the same on a TSV (`--json` on the Python bench CLI; `--json` 
 The inbox page is the clerk close for one fixture batch. It opens with what posted, what a human still has to work, and the next name on the queue. The KPI strip and the invoice table sit above the rollups so a reviewer can scan the desk without hunting.
 
 The workbench is the live filter desk. Its KPI strip and charts follow the status, vendor, and reason filters. The static inbox is the page `demo --reconcile` writes.
+
+The workbench presentation was reworked in a ledger-sheet direction to set it apart from the other demos: a dark accounting rail (search, status chips, vendor and reason selects, reset, CSV/JSON exports) sits beside parchment paper with claret ink rules. Type is Archivo for titles, Instrument Sans for prose and UI, and DM Mono for labels, codes, and figures; all three fonts are served locally under `app/www/fonts` and fall back to Google Fonts for the static HTML pages. KPI cards carry a one-line sub-label and a share bar that tracks the share of visible rows, scope chips name the active filters, the reactive chart band follows the same theme, and the inbox, scorecard, and open-PO tables sit in ledger cards with styled inline filter inputs, tabular figures, and zebra rows. At narrow widths the rail stacks above the header, download buttons keep a 40 px tap target, and the KPI grid folds to two columns.
 
 ![Match bench](docs/screenshots/bench.png)
 
