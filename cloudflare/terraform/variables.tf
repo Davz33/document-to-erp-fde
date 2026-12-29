@@ -17,5 +17,5 @@ variable "image" {
 variable "public_host" {
   type        = string
   description = "workers.dev hostname passed to Shiny for WebSocket origin checks."
-  default     = "document-to-erp-fde-workbench-tf.telezueri.workers.dev"
+  default     = "document-to-erp-fde-workbench-tf.workbench-demos.workers.dev"
 }

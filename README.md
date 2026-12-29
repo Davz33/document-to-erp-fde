@@ -10,7 +10,7 @@ Fictional buyer: Alpenwerk AG, Winterthur. The eleven golden invoices stay inven
 
 ![Mobile AP workbench at 390 px with the search box, status chips, JSON download button, KPI strip, and charts](docs/screenshots/workbench-mobile.png)
 
-Live demo: <https://document-to-erp-fde-workbench.telezueri.workers.dev> — Cloudflare-hosted Shiny AP workbench (Cloudflare Containers; wakes on the first request after idle).
+Live demo: <https://document-to-erp-fde-workbench.workbench-demos.workers.dev> — Cloudflare-hosted Shiny AP workbench (Cloudflare Containers; wakes on the first request after idle).
 
 ## Quick start
 
